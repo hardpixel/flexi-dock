@@ -69,7 +69,6 @@ export class Dock extends St.Bin {
 
   enable() {
     Main.layoutManager.addChrome(this, {
-      affectsInputRegion:true,
       affectsStruts: true,
       trackFullscreen: true
     })
