@@ -5,6 +5,30 @@ import { dnd as DND } from '#ui'
 import { main as Main } from '#ui'
 import { Signals, Settings, Timeouts } from '#me/handlers'
 
+const HAS_ORIENTATION = !!GObject.Object.find_property.call(
+  St.BoxLayout, 'orientation'
+)
+
+const ORIENTATION_PROP = HAS_ORIENTATION ? 'orientation' : 'vertical'
+
+function isVertical(box) {
+  if (HAS_ORIENTATION) {
+    return box.orientation === Clutter.Orientation.VERTICAL
+  } else {
+    return box.vertical
+  }
+}
+
+function setVertical(box, vertical) {
+  if (HAS_ORIENTATION) {
+    box.orientation = vertical
+      ? Clutter.Orientation.VERTICAL
+      : Clutter.Orientation.HORIZONTAL
+  } else {
+    box.vertical = vertical
+  }
+}
+
 class TaskBarIcon extends St.Bin {
   static {
     GObject.registerClass(this)
@@ -592,7 +616,7 @@ class AppsContainer extends St.ScrollView {
     }
 
     this.mainBox.connect(
-      'notify::vertical', this._onDirectionChange.bind(this)
+      `notify::${ORIENTATION_PROP}`, this._onDirectionChange.bind(this)
     )
 
     this.connect(
@@ -640,7 +664,7 @@ class AppsContainer extends St.ScrollView {
     const scroll = St.PolicyType.EXTERNAL
     const hidden = St.PolicyType.NEVER
 
-    if (this.mainBox.get_vertical()) {
+    if (isVertical(this.mainBox)) {
       this.set_policy(hidden, scroll)
     } else {
       this.set_policy(scroll, hidden)
@@ -654,7 +678,7 @@ class AppsContainer extends St.ScrollView {
 
     let adjustment, delta = 0
 
-    if (this.mainBox.get_vertical()) {
+    if (isVertical(this.mainBox)) {
       adjustment = this.getVscrollAdjustment()
     } else {
       adjustment = this.getHscrollAdjustment()
@@ -763,7 +787,7 @@ export class TaskBar extends St.BoxLayout {
     this.appsList.setDelegate(this)
 
     this.bind_property(
-      'vertical', this.appsBox, 'vertical', GObject.BindingFlags.DEFAULT
+      ORIENTATION_PROP, this.appsBox, ORIENTATION_PROP, GObject.BindingFlags.DEFAULT
     )
 
     this.connect(
@@ -806,7 +830,7 @@ export class TaskBar extends St.BoxLayout {
   setLayout(side, vertical) {
     this.fixedSide = side
 
-    this.set_vertical(vertical)
+    setVertical(this, vertical)
     this.toggleClassName('vertical', vertical)
 
     this.showApps.setSide(side)
@@ -841,7 +865,7 @@ export class TaskBar extends St.BoxLayout {
   }
 
   _onIconAlignment() {
-    this.appsList.setAlign(this.iconAlign, this.get_vertical())
+    this.appsList.setAlign(this.iconAlign, isVertical(this))
   }
 
   _onIconSize() {
@@ -961,7 +985,7 @@ export class TaskBar extends St.BoxLayout {
     if (!this.separator) {
       this.separator = new TaskBarSeparator()
       this.separator.setSize(this.iconSize)
-      this.separator.setVertical(this.get_vertical())
+      this.separator.setVertical(isVertical(this))
 
       this.appsBox.add_child(this.separator)
     }
@@ -1087,7 +1111,7 @@ export class TaskBar extends St.BoxLayout {
     }
 
     if (!this._emptyDropTarget) {
-      if (this.get_vertical()) {
+      if (isVertical(this)) {
         position = Math.floor(y * childSize / boxHeight)
       } else {
         position = Math.floor(x * childSize / boxWidth)
